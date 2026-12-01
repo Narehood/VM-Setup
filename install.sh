@@ -538,12 +538,13 @@ show_pending_update_summary() {
 # prepare_update_check verifies git/upstream availability and populates local/remote revisions.
 # Sets UPDATE_LOCAL_REV and UPDATE_REMOTE_REV on success.
 prepare_update_check() {
+    local report_failure="${1:-print_error}"
     UPDATE_LOCAL_REV=""
     UPDATE_REMOTE_REV=""
     UPDATE_RELATION=""
 
     if ((! HAS_GIT)); then
-        print_error "Git is not installed. Cannot check for updates."
+        "$report_failure" "Git is not installed. Cannot check for updates."
         return 1
     fi
 
@@ -553,13 +554,13 @@ prepare_update_check() {
     fi
 
     if ! git_fetch --quiet; then
-        print_error "Failed to fetch from remote. Check your network connection."
+        "$report_failure" "Failed to fetch from remote. Check your network connection."
         return 1
     fi
 
     UPDATE_LOCAL_REV=$(git rev-parse @ 2>/dev/null || true)
     if ! UPDATE_REMOTE_REV=$(git rev-parse '@{u}' 2>/dev/null); then
-        print_error "No upstream branch configured. Skipping update check."
+        "$report_failure" "No upstream branch configured. Skipping update check."
         return 1
     fi
 
@@ -698,7 +699,7 @@ check_for_app_installer_update() {
     print_status "Checking for updates to $script_name..."
     local branch upstream
     branch=$(git symbolic-ref -q HEAD) || return 0
-    if ! GIT_TERMINAL_PROMPT=0 prepare_update_check || [[ "$UPDATE_RELATION" != behind ]]; then
+    if ! GIT_TERMINAL_PROMPT=0 prepare_update_check print_warn || [[ "$UPDATE_RELATION" != behind ]]; then
         return 0
     fi
     upstream=$(git rev-parse --symbolic-full-name '@{u}' 2>/dev/null) || return 0
@@ -1184,7 +1185,7 @@ manage_settings() {
 # --- STARTUP TASKS ---
 if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
 if [[ "${1:-}" == "--check-app-update" ]]; then
-    check_for_app_installer_update "${2:-}"
+    check_for_app_installer_update "${2:-}" || exit $?
     exit 0
 fi
 trap cleanup EXIT

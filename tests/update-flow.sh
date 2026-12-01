@@ -100,6 +100,7 @@ grep -Fq 'old installer ran' "$fixture/app-menu-output"
 echo dirty > "$fixture/behind/untracked"
 printf '2\ny\nb\n' | run_app_menu
 grep -Fq 'VM-Setup has local changes' "$fixture/app-menu-output"
+grep -Fq 'Continuing with the installer in the local checkout.' "$app_output"
 grep -Fq 'old installer ran' "$fixture/app-menu-output"
 [[ -f "$fixture/behind/untracked" ]]
 rm "$fixture/behind/untracked"
@@ -137,7 +138,7 @@ git -C "$fixture/behind" restore -- install.sh
 
 git -C "$fixture/behind" remote set-url origin "$fixture/unavailable"
 printf '2\nb\n' | run_app_menu
-grep -Fq 'Failed to fetch from remote' "$fixture/app-menu-output"
+grep -Eq '\[WARN\].*Failed to fetch from remote' "$app_output"
 grep -Fq 'new installer ran' "$fixture/app-menu-output"
 
 printf '\necho "tampered installer ran"\n' >> "$fixture/behind/Installers/XenOrchestra.sh"
