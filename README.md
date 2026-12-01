@@ -110,7 +110,7 @@ bash install.sh
 | **Server Config** | MTU, SSH keys, MOTD, SSH banner, and Alpine release upgrades |
 | **Launch LinUtil** | External utility integration |
 | **Switch Branch** | Change to another repository branch |
-| **Settings** | Update preferences and explicitly check for application updates |
+| **Settings** | Update preferences and manually check for VM-Setup updates |
 
 ---
 
@@ -143,6 +143,16 @@ After an update is applied, the next launch shows a summary with the previous an
 VM-Setup versions, Docker-Prep pin, LinUtil pin, and a compare link. Automatic apply
 prompts to stash or discard local changes when the working tree is dirty (or skips in
 non-interactive sessions).
+
+Selecting an app under **Application Installers** checks the current branch's
+upstream for changes to that installer. If an update is available by fast-forward,
+the menu asks before updating the VM-Setup checkout. This check runs regardless of
+the startup update settings. Declining or failing to update leaves the local installer
+available if it passes verification. Updates from the app menu require a clean
+checkout. After updating, the menu verifies and launches the selected installer.
+If `git diff --summary` shows an executable-bit change on
+`Installers/github-ssh-keys.sh` from an older VM-Setup launch, restore the
+tracked permission with `chmod -x Installers/github-ssh-keys.sh`.
 
 Installer scripts are checked against the committed
 `Installers/.checksums.sha256` manifest before execution. A mismatch is fatal.
@@ -189,8 +199,16 @@ Cloudflared installs a verified binary at `/usr/local/bin/cloudflared`. Its opti
 tokens are not placed in process arguments. Existing tunnel service configurations
 are preserved. Update this binary through the launcher when its reviewed pin changes.
 
-Xen Orchestra keeps configuration at `/etc/vm-setup/xo-install.cfg` and logs under
-`/var/log/vm-setup-xo`. Set `XO_CONFIG_FILE` to use an existing trusted configuration.
+The Xen Orchestra launcher is `Installers/XenOrchestra.sh` in your VM-Setup
+checkout. **Help / About → Location** shows the checkout path. To refresh it
+manually, run `git pull --ff-only` from that directory, or use **Settings →
+Check for Menu Updates**. If the launcher was deleted, restore it from the
+current commit with `git restore --source=HEAD -- Installers/XenOrchestra.sh`.
+
+The launcher fetches the pinned `xo-install.sh` into a temporary
+`/var/tmp/vm-xo.*` directory and removes it on exit. Configuration stays at
+`/etc/vm-setup/xo-install.cfg` and logs are under `/var/log/vm-setup-xo`.
+Set `XO_CONFIG_FILE` to use an existing trusted configuration.
 The installer runs from a verified temporary checkout with self-upgrade disabled.
 
 Development checks:

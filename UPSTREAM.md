@@ -1,13 +1,13 @@
 # Reviewed upstream versions
 
-Checked September 24, 2026. These are launcher/installer pins, not a claim that
-every package installed by third-party tools is pinned or audited.
+The table records reviewed launcher and installer revisions. Third-party tools
+can install additional packages using their own dependency policies.
 
 | Component | Version / immutable revision | Source |
 | --- | --- | --- |
 | Docker-Prep | `2.4.0-main`, `9b0f944f334b2ba89ce7b5510ea2199d39f3f2b0` | [Repository](https://github.com/Narehood/Docker-Prep/commit/9b0f944f334b2ba89ce7b5510ea2199d39f3f2b0) |
 | LinUtil | `2026.07.17`, `7ed1ddb5e9c2733c4f1bb359c7af5dbd08c2261c` | [Stable release](https://github.com/ChrisTitusTech/linutil/releases/tag/2026.07.17) |
-| Xen Orchestra installer | `3c2a24b50c6b247b9d330ee151fcdbb42d305083` | [Repository](https://github.com/Narehood/XenOrchestraInstallerUpdater/commit/3c2a24b50c6b247b9d330ee151fcdbb42d305083) |
+| Xen Orchestra installer | `44a793d591ced0ccda1b4dbe2f09bac262992636` | [Repository](https://github.com/Narehood/XenOrchestraInstallerUpdater/commit/44a793d591ced0ccda1b4dbe2f09bac262992636) |
 | cloudflared | `2026.9.3` | [Release](https://github.com/cloudflare/cloudflared/releases/tag/2026.9.3) |
 | UniFi installer | Script `9.2.3`, Network `10.6.101` | [Upstream script](https://get.glennr.nl/unifi/install/unifi-10.6.101.sh) |
 | actions/checkout | `v7.0.1`, `3d3c42e5aac5ba805825da76410c181273ba90b1` | [Release](https://github.com/actions/checkout/releases/tag/v7.0.1) |

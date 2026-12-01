@@ -238,16 +238,14 @@ handle_uncommitted_changes() {
     return 0
 }
 
-# fix_permissions ensures all Installers/*.sh files are executable.
-# When the first argument is "silent" it suppresses per-file messages and the summary; when the Installers directory is missing it prints an error unless run in silent mode.
+# fix_permissions is the explicit menu command to make installer scripts executable.
 fix_permissions() {
-    local silent="${1:-}"
     local installers_dir="$SCRIPT_DIR/Installers"
     local fixed=0
     local total=0
 
     if [[ ! -d "$installers_dir" ]]; then
-        [[ "$silent" != "silent" ]] && print_error "Installers directory not found."
+        print_error "Installers directory not found."
         return 0
     fi
 
@@ -256,20 +254,18 @@ fix_permissions() {
         if [[ ! -x "$script" ]]; then
             if chmod +x "$script" 2>/dev/null; then
                 ((fixed++))
-                [[ "$silent" != "silent" ]] && print_success "Fixed: $(basename "$script")"
+                print_success "Fixed: $(basename "$script")"
             else
-                [[ "$silent" != "silent" ]] && print_error "Failed: $(basename "$script")"
+                print_error "Failed: $(basename "$script")"
             fi
         fi
     done < <(find "$installers_dir" -maxdepth 1 -name "*.sh" -type f -print0 2>/dev/null) || true
 
-    if [[ "$silent" != "silent" ]]; then
-        echo ""
-        if ((fixed == 0)); then
-            print_success "All $total scripts already have correct permissions."
-        else
-            print_success "Fixed permissions on $fixed of $total scripts."
-        fi
+    echo ""
+    if ((fixed == 0)); then
+        print_success "All $total scripts already have correct permissions."
+    else
+        print_success "Fixed permissions on $fixed of $total scripts."
     fi
 
     return 0
@@ -580,19 +576,29 @@ prepare_update_check() {
     return 0
 }
 
-# apply_repository_update applies a fast-forward update, records a summary, and restarts the menu.
+# apply_repository_update applies a fast-forward update and records a summary.
+# App launches continue in the installer menu so they can run the selected script.
 apply_repository_update() {
     local mode="${1:-manual}"
     local before_file after_file compare_url new_commit
 
     if [[ "${UPDATE_RELATION:-}" != behind ]] ||
+       [[ "$(git rev-parse HEAD)" != "$UPDATE_LOCAL_REV" ]] ||
        ! git merge-base --is-ancestor HEAD "$UPDATE_REMOTE_REV"; then
         print_warn "No fast-forward update is available."
         return 1
     fi
 
-    if [[ -n "$(git status --porcelain 2>/dev/null)" ]]; then
-        if [[ "$mode" == "auto" ]]; then
+    local changes
+    if ! changes=$(git status --porcelain); then
+        print_error "Could not check the working tree."
+        return 1
+    fi
+    if [[ -n "$changes" ]]; then
+        if [[ "$mode" == "app" ]]; then
+            print_warn "Update skipped because VM-Setup has local changes."
+            return 1
+        elif [[ "$mode" == "auto" ]]; then
             print_warn "Uncommitted local changes are present."
             if [[ ! -t 0 ]]; then
                 print_status "Non-interactive session; automatic update was skipped."
@@ -638,6 +644,11 @@ apply_repository_update() {
     write_update_state "$before_file" "$after_file" "$mode" "$compare_url"
     rm -f -- "$before_file" "$after_file"
 
+    if [[ "$mode" == "app" ]]; then
+        print_success "VM-Setup updated."
+        return 0
+    fi
+
     print_success "Updated successfully. Restarting..."
     sleep 1
     exec bash "$SCRIPT_PATH"
@@ -672,6 +683,45 @@ check_for_updates_interactive() {
         sleep 1
         return 1
     }
+}
+
+# Check only for changes to the selected app on the configured upstream branch.
+check_for_app_installer_update() {
+    local script_name="$1"
+    if [[ ! "$script_name" =~ ^[[:alnum:]_-]+\.sh$ ]]; then
+        return 1
+    fi
+    if [[ "$(git rev-parse --show-prefix 2>/dev/null || echo unknown)" != "" ]]; then
+        return 0
+    fi
+
+    print_status "Checking for updates to $script_name..."
+    local branch upstream
+    branch=$(git symbolic-ref -q HEAD) || return 0
+    if ! GIT_TERMINAL_PROMPT=0 prepare_update_check || [[ "$UPDATE_RELATION" != behind ]]; then
+        return 0
+    fi
+    upstream=$(git rev-parse --symbolic-full-name '@{u}' 2>/dev/null) || return 0
+
+    local installer_path="Installers/$script_name"
+    local installer_entry installer_change
+    installer_entry=$(git ls-tree "$UPDATE_REMOTE_REV" -- "$installer_path") || return 0
+    [[ "$installer_entry" =~ ^100(644|755)[[:space:]]blob[[:space:]] ]] || return 0
+    if ! installer_change=$(git diff --name-only "$UPDATE_LOCAL_REV" "$UPDATE_REMOTE_REV" -- "$installer_path"); then
+        print_warn "Could not compare installer revisions."
+        return 0
+    fi
+    [[ -n "$installer_change" ]] || return 0
+
+    print_status "An update for $script_name is available in VM-Setup ${UPDATE_REMOTE_REV:0:12}."
+    if confirm_prompt "Update VM-Setup before launching this installer? (y/N): "; then
+        if [[ "$(git symbolic-ref -q HEAD)" != "$branch" ||
+              "$(git rev-parse --symbolic-full-name '@{u}' 2>/dev/null)" != "$upstream" ]]; then
+            print_warn "Update skipped because the branch or its upstream changed."
+            return 1
+        fi
+        apply_repository_update app || return 1
+    fi
 }
 
 # check_for_updates_automatic applies available fast-forward updates when AUTO_APPLY_UPDATES is enabled.
@@ -954,8 +1004,6 @@ execute_script() {
         return 0
     fi
 
-    [[ ! -x "$full_path" ]] && chmod +x "$full_path" 2>/dev/null || true
-
     local requires_root=""
     requires_root=$(parse_script_metadata "$full_path" "REQUIRES_ROOT")
 
@@ -1050,6 +1098,7 @@ show_help() {
     echo -e "  ${YELLOW}Updates:${NC}"
     echo -e "    Auto Update Check looks for a newer VM-Setup commit at startup."
     echo -e "    Auto Apply Updates applies fast-forward updates without prompting."
+    echo -e "    Selecting an app checks for changes to its installer and asks before updating."
     echo -e "    After any applied update, a summary is shown on the next launch."
     echo ""
     echo -e "  ${YELLOW}Script Metadata:${NC}"
@@ -1134,10 +1183,13 @@ manage_settings() {
 
 # --- STARTUP TASKS ---
 if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
+if [[ "${1:-}" == "--check-app-update" ]]; then
+    check_for_app_installer_update "${2:-}"
+    exit 0
+fi
 trap cleanup EXIT
 load_settings
 clear
-fix_permissions silent
 show_pending_update_summary
 
 if [[ "$AUTO_UPDATE_CHECK" = "true" ]]; then
