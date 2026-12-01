@@ -3,7 +3,7 @@
 # DESCRIPTION: Runs the verified Xen Orchestra installer (upstream distro requirements apply)
 set -euo pipefail
 readonly REPO_URL="https://github.com/Narehood/XenOrchestraInstallerUpdater.git"
-readonly REPO_REVISION="3c2a24b50c6b247b9d330ee151fcdbb42d305083"
+readonly REPO_REVISION="44a793d591ced0ccda1b4dbe2f09bac262992636"
 
 main() {
     command -v git >/dev/null || { echo 'Install git first.' >&2; return 1; }

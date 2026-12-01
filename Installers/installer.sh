@@ -77,7 +77,7 @@ verify_installer() {
 # pause prints a blank line and waits for the user to press Enter to return to the menu.
 pause() {
     echo ""
-    read -rp "Press [Enter] to return to the menu..."
+    read -rp "Press [Enter] to return to the menu..." || true
 }
 
 # truncate_string truncates a string to max_len characters (including a trailing '..' when truncated) and echoes the result.
@@ -218,39 +218,36 @@ declare -A INSTALLERS=(
 
 TOTAL_OPTIONS=${#INSTALLERS[@]}
 
-# execute_installer validates and runs an installer script (first arg: script path, second arg: display name), reports non-zero exit codes, and prompts the user to continue, return to the main menu, or quit.
+# execute_installer checks for updates, verifies the selected installer, then runs it.
 execute_installer() {
     local script_name="$1"
     local display_name="$2"
 
+    local launcher="$SCRIPT_DIR/../install.sh"
+    local tracked_launcher local_launcher
+    if [[ -f "$launcher" && ! -L "$launcher" ]] &&
+       tracked_launcher=$(git -C "$SCRIPT_DIR/.." rev-parse --verify HEAD:install.sh 2>/dev/null) &&
+       local_launcher=$(git hash-object --no-filters "$launcher" 2>/dev/null) &&
+       [[ "$local_launcher" == "$tracked_launcher" ]]; then
+        bash "$launcher" --check-app-update "$script_name" ||
+            print_warn "Continuing with the installer in the local checkout."
+    fi
+
     if [ ! -f "$script_name" ]; then
-        print_error "Script '$script_name' not found."
+        print_error "Script not found: $SCRIPT_DIR/$script_name"
         pause
-        return 1
+        return 0
     fi
 
     if [ ! -r "$script_name" ]; then
         print_error "Script '$script_name' not readable."
         pause
-        return 1
+        return 0
     fi
 
     if ! verify_installer "$script_name"; then
         pause
-        return 1
-    fi
-
-    if [ ! -x "$script_name" ]; then
-        print_warn "Script is not executable."
-        read -rp "  Make it executable? (Y/n): " response
-        response="${response:-y}"
-        if [[ "$response" =~ ^[Yy]$ ]]; then
-            chmod +x "$script_name" && print_success "Made executable." || {
-                print_error "Failed to set executable."
-                pause
-                return 1
-            }
-        fi
+        return 0
     fi
 
     echo -e "\n${GREEN}>>> Launching: $display_name${NC}"
@@ -262,7 +259,7 @@ execute_installer() {
         if ! command -v sudo &>/dev/null; then
             print_error "This installer requires root privileges and sudo is unavailable."
             pause
-            return 1
+            return 0
         fi
         command=(sudo bash "$script_name")
     fi
@@ -278,7 +275,7 @@ execute_installer() {
     fi
 
     echo ""
-    read -rp "Press [Enter] to continue, [b] for main menu, [q] to quit: " next_action
+    read -rp "Press [Enter] to continue, [b] for main menu, [q] to quit: " next_action || exit 0
     case "$next_action" in
         b|B)
             echo -e "\n${GREEN}Returning to Main Menu...${NC}"
@@ -317,7 +314,7 @@ while true; do
     show_stats
     show_menu
 
-    read -rp "  Enter selection [0-$TOTAL_OPTIONS, b, q]: " choice
+    read -rp "  Enter selection [0-$TOTAL_OPTIONS, b, q]: " choice || exit 0
 
     case "$choice" in
         [1-4])

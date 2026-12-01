@@ -217,7 +217,7 @@ declare -A CONFIG_SCRIPTS=(
 
 TOTAL_OPTIONS=${#CONFIG_SCRIPTS[@]}
 
-# execute_config validates and runs a configuration script (making it executable on request), captures its exit code, and prompts the user to continue, return to the main menu, or quit.
+# execute_config validates and runs a configuration script, then handles its exit code.
 execute_config() {
     local script_name="$1"
     local display_name="$2"
@@ -237,19 +237,6 @@ execute_config() {
     if ! verify_config_script "$script_name"; then
         pause
         return 1
-    fi
-
-    if [ ! -x "$script_name" ]; then
-        print_warn "Script is not executable."
-        read -rp "  Make it executable? (Y/n): " response
-        response="${response:-y}"
-        if [[ "$response" =~ ^[Yy]$ ]]; then
-            chmod +x "$script_name" && print_success "Made executable." || {
-                print_error "Failed to set executable."
-                pause
-                return 1
-            }
-        fi
     fi
 
     echo -e "\n${GREEN}>>> Launching: $display_name${NC}"
