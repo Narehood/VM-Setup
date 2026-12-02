@@ -13,7 +13,7 @@ script="Installers/serverSetup.sh"
 bash -n "$script"
 
 for required in \
-    'ensure_alpine_guest_tool_repos' \
+    'ensure_alpine_community_repos' \
     'install_alpine_xe_guest_utilities' \
     'Edit /etc/apk/repositories directly' \
     '@edge' \
@@ -45,7 +45,7 @@ https://dl-cdn.alpinelinux.org/alpine/v3.24/main
 EOF
 ALPINE_REPOS_FILE="$repos_tmp"
 
-ensure_alpine_guest_tool_repos
+ensure_alpine_community_repos --with-edge
 
 grep -Eq '^https://dl-cdn.alpinelinux.org/alpine/v3.24/community$' "$repos_tmp" || {
     echo "Expected uncommented/added v3.24/community line" >&2
@@ -59,7 +59,7 @@ grep -Eq '^@edge https://dl-cdn.alpinelinux.org/alpine/edge/community$' "$repos_
 }
 
 # Idempotent on second run.
-ensure_alpine_guest_tool_repos
+ensure_alpine_community_repos --with-edge
 community_count=$(grep -c '/alpine/v3.24/community' "$repos_tmp" || true)
 edge_count=$(grep -c '^@edge .*/alpine/edge/community' "$repos_tmp" || true)
 [[ "$community_count" -eq 1 ]] || {
@@ -73,4 +73,31 @@ edge_count=$(grep -c '^@edge .*/alpine/edge/community' "$repos_tmp" || true)
     exit 1
 }
 
-echo "Server setup Alpine repo checks passed."
+# Exercise the standard install with guest tools declined and only a main repo configured.
+prompt_yes_no() { return 1; }
+apk() {
+    case "$1" in
+        update)
+            grep -Fxq "$repo_base/community" "$repos_tmp" || return 1
+            repo_updated=true
+            ;;
+        add)
+            [[ "$repo_updated" == true ]] || return 1
+            apk_add_args=" $* "
+            ;;
+        *) return 1 ;;
+    esac
+}
+
+for branch in v3.24 edge latest-stable; do
+    repo_base="https://mirror.example.org/alpine/$branch"
+    printf '%s\n' "$repo_base/main/" > "$repos_tmp"
+    PKG_MANAGER_UPDATED="true"
+    repo_updated=false
+    apk_add_args=""
+    eval "$(sed -n '/^# XCP-NG Tools Installation$/,/^# Hostname Configuration/p' "$script")"
+    [[ "$apk_add_args" == *" cloud-utils-growpart "* && "$apk_add_args" == *" e2fsprogs-extra "* ]]
+    [[ $(cat "$repos_tmp") == "$repo_base/main/"$'\n'"$repo_base/community" ]]
+done
+
+echo "Server setup Alpine repo and package checks passed."

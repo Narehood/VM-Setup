@@ -373,11 +373,11 @@ alpine_repos_file() {
     echo "${ALPINE_REPOS_FILE:-/etc/apk/repositories}"
 }
 
-# ensure_alpine_guest_tool_repos enables the matching community repo and a tagged @edge community overlay.
-# xe-guest-utilities ships in community on stable releases; tagged edge is added as a safe optional overlay.
-ensure_alpine_guest_tool_repos() {
-    local repos branch branch_escaped main_line community_url edge_base edge_line
-    local changed=0
+# Enable the matching community repo. Guest tools can also request a tagged @edge overlay.
+ensure_alpine_community_repos() {
+    local overlay="${1:-}"
+    local main_pattern='^[[:space:]]*([^#@[:space:]][^[:space:]]*/alpine)/(v[0-9]+\.[0-9]+|edge|latest-stable)/main/?([[:space:]]|$)'
+    local repos branch branch_escaped main_line mirror
     repos=$(alpine_repos_file)
 
     if [[ ! -f "$repos" ]]; then
@@ -385,9 +385,17 @@ ensure_alpine_guest_tool_repos() {
         return 1
     fi
 
-    if ! branch=$(alpine_release_branch); then
-        print_error "Unable to determine Alpine release branch from VERSION_ID ($OS_VERSION)."
-        return 1
+    main_line=$(grep -m1 -E "$main_pattern" "$repos" || true)
+    if [[ "$main_line" =~ $main_pattern ]]; then
+        mirror=${BASH_REMATCH[1]}
+        branch=${BASH_REMATCH[2]}
+    else
+        if ! branch=$(alpine_release_branch); then
+            print_error "Unable to determine Alpine release branch from VERSION_ID ($OS_VERSION)."
+            return 1
+        fi
+        branch="v${branch}"
+        mirror="https://dl-cdn.alpinelinux.org/alpine"
     fi
     branch_escaped=$(printf '%s\n' "$branch" | sed 's/\./\\./g')
 
@@ -395,51 +403,39 @@ ensure_alpine_guest_tool_repos() {
     # interactive mirror selection even with -c, so it is intentionally avoided.
 
     # Uncomment a commented community line for this release branch.
-    if grep -Eq "^[[:space:]]*#+.*/alpine/v${branch_escaped}/community(/|[[:space:]]|$)" "$repos"; then
-        sed -i -E "s|^([[:space:]]*)#+[[:space:]]*(.*/alpine/v${branch_escaped}/community.*)|\1\2|" "$repos"
-        changed=1
-        print_success "Uncommented v${branch}/community repository."
+    if grep -Eq "^[[:space:]]*#+[[:space:]]*[^@#[:space:]].*/alpine/${branch_escaped}/community(/|[[:space:]]|$)" "$repos"; then
+        sed -i -E "s|^([[:space:]]*)#+[[:space:]]*([^@#[:space:]].*/alpine/${branch_escaped}/community.*)|\1\2|" "$repos" || return 1
+        PKG_MANAGER_UPDATED="false"
+        print_success "Uncommented ${branch}/community repository."
     fi
 
     # Add community if still missing, mirroring the configured main URL when possible.
-    if ! grep -Eq "^[[:space:]]*[^#].*/alpine/v${branch_escaped}/community(/|[[:space:]]|$)" "$repos"; then
-        main_line=$(grep -E "^[[:space:]]*[^#].*/alpine/v${branch_escaped}/main(/|[[:space:]]|$)" "$repos" | head -n1 || true)
-        if [[ -n "$main_line" ]]; then
-            community_url=$(printf '%s\n' "$main_line" | sed -E 's|^[[:space:]]*||; s|/main([[:space:]].*)?$|/community|')
-        else
-            community_url="https://dl-cdn.alpinelinux.org/alpine/v${branch}/community"
-        fi
-        printf '%s\n' "$community_url" >> "$repos"
-        changed=1
-        print_success "Added v${branch}/community repository."
+    if ! grep -Eq "^[[:space:]]*[^#@[:space:]].*/alpine/${branch_escaped}/community(/|[[:space:]]|$)" "$repos"; then
+        printf '%s\n' "$mirror/$branch/community" >> "$repos" || return 1
+        PKG_MANAGER_UPDATED="false"
+        print_success "Added ${branch}/community repository."
+    fi
+
+    if [[ "$overlay" != "--with-edge" || "$branch" == "edge" ]]; then
+        return 0
     fi
 
     # Add a tagged edge/community overlay (not untagged) so edge packages can be opted into safely.
     if ! grep -Eq "^[[:space:]]*@edge[[:space:]]+.*/alpine/edge/community(/|[[:space:]]|$)" "$repos"; then
-        main_line=$(grep -E "^[[:space:]]*[^#].*/alpine/v${branch_escaped}/main(/|[[:space:]]|$)" "$repos" | head -n1 || true)
-        if [[ -n "$main_line" ]]; then
-            edge_base=$(printf '%s\n' "$main_line" | sed -E "s|^[[:space:]]*||; s|/alpine/v${branch_escaped}/main.*|/alpine|")
-            edge_line="@edge ${edge_base}/edge/community"
-        else
-            edge_line="@edge https://dl-cdn.alpinelinux.org/alpine/edge/community"
-        fi
-        printf '%s\n' "$edge_line" >> "$repos"
-        changed=1
+        printf '%s\n' "@edge $mirror/edge/community" >> "$repos" || return 1
+        PKG_MANAGER_UPDATED="false"
         print_success "Added tagged @edge community overlay."
     else
         print_info "Tagged @edge community overlay already present."
     fi
 
-    if ((changed)); then
-        PKG_MANAGER_UPDATED="false"
-    fi
     return 0
 }
 
 # install_alpine_xe_guest_utilities ensures required Alpine repos, then installs and enables xe-guest-utilities.
 install_alpine_xe_guest_utilities() {
     print_info "Preparing Alpine repositories for XCP-NG guest tools..."
-    ensure_alpine_guest_tool_repos || return 1
+    ensure_alpine_community_repos --with-edge || return 1
 
     PKG_MANAGER_UPDATED="false"
     update_repos || return 1
@@ -450,7 +446,7 @@ install_alpine_xe_guest_utilities() {
         print_warn "Installed xe-guest-utilities from the tagged @edge community overlay."
     else
         print_error "xe-guest-utilities is unavailable in the configured Alpine repositories."
-        print_info "Ensure v$(alpine_release_branch 2>/dev/null || echo '?')/community is enabled, then retry."
+        print_info "Ensure the matching Alpine community repository is enabled, then retry."
         return 1
     fi
 
@@ -529,12 +525,16 @@ fi
 # Install Standard Server Tools
 print_step "Standard System Utilities"
 print_info "Installing common utilities and download/MTU prerequisites..."
+if [[ "$OS" == "alpine" ]]; then
+    ensure_alpine_community_repos
+fi
 update_repos
 
 install_result=0
 
 if [[ "$OS" == "alpine" ]]; then
-    install_pkg net-tools nano curl wget file htop ca-certificates jq coreutils iputils || install_result=$?
+    install_pkg net-tools nano curl wget file htop ca-certificates jq coreutils iputils \
+        cloud-utils-growpart e2fsprogs-extra || install_result=$?
 elif is_arch_based; then
     install_pkg net-tools btop whois curl wget file nano ca-certificates jq || install_result=$?
 elif is_debian_based; then
