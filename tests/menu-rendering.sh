@@ -90,7 +90,8 @@ fi
 EOF
 
 assert_contains() { grep -Fq -- "$1" "$fixture/output"; }
-assert_field() { grep -Eq -- "$1.*$2" "$fixture/output"; }
+# Two fields share each row, so match only the value right after this label.
+assert_field() { grep -Eq -- "$1 *"$'\033'"\[0m : $2" "$fixture/output"; }
 for menu in install.sh Installers/installer.sh Installers/serverConfig.sh; do
     render_functions "$repo_root/$menu" > "$fixture/functions"
     reset_data
@@ -133,6 +134,13 @@ for menu in install.sh Installers/installer.sh Installers/serverConfig.sh; do
     printf 'MemTotal: 0 kB\nMemAvailable: invalid kB\n' > "$fixture/meminfo"
     bash "$fixture/run" "$fixture/functions" > "$fixture/output"
     for name in Uptime 'Load Avg' Memory; do assert_field "$name" 'N/A'; done
+
+    # Failed proc reads fall back to the commands; if those fail too, the menu
+    # must show placeholders instead of exiting under set -e.
+    reset_data
+    rm "$fixture/hostname" "$fixture/kernel"
+    bash "$fixture/run" "$fixture/functions" > "$fixture/output"
+    for name in Hostname Kernel; do assert_field "$name" 'N/A'; done
 
     # Locale-sensitive printf must still accept the dot decimal in /proc.
     reset_data

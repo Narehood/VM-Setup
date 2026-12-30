@@ -308,7 +308,8 @@ show_stats() {
 
     local kernel="${CACHED_KERNEL:-}"
     if [[ -z "$kernel" ]]; then
-        read -r kernel 2>/dev/null < /proc/sys/kernel/osrelease || kernel=$(uname -r)
+        read -r kernel 2>/dev/null < /proc/sys/kernel/osrelease ||
+            kernel=$(uname -r 2>/dev/null) || kernel="N/A"
     fi
     truncate_to kernel "$kernel" 32
 
@@ -368,7 +369,8 @@ show_stats() {
     fi
 
     local hostname_str=""
-    read -r hostname_str 2>/dev/null < /proc/sys/kernel/hostname || hostname_str=$(hostname)
+    read -r hostname_str 2>/dev/null < /proc/sys/kernel/hostname ||
+        hostname_str=$(hostname 2>/dev/null) || hostname_str="N/A"
     truncate_to hostname_str "$hostname_str" 30
 
     local ip_addr="N/A" subnet="N/A" gateway="N/A" full_ip="" first second third rest
@@ -382,7 +384,7 @@ show_stats() {
         fi
         while read -r first second third rest; do
             if [[ "$first" == default && "$gateway" == N/A ]]; then gateway="${third:-N/A}"; fi
-        done < <(LC_ALL=C ip route 2>/dev/null)
+        done < <(LC_ALL=C ip route show default 2>/dev/null)
         truncate_to gateway "$gateway" 20
     fi
 

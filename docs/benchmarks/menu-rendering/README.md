@@ -44,7 +44,9 @@ probes. Tracing overhead is excluded from timing medians.
 
 The committed raw files contain every timed sample, warmup, exit status, stderr,
 OS/kernel/Bash version, and trace result. They describe this smaller rendering
-change, not the earlier, broader prototype. These measurements do not establish
+change, not the earlier, broader prototype. They were taken at `3d381fa`, before
+review follow-ups that ask `ip` for default routes only and add `N/A` placeholders
+when hostname or kernel lookups fail; those follow-ups were not retimed. These measurements do not establish
 a 10x speedup or a reduction in installation/update duration.
 
 ## Reproduce

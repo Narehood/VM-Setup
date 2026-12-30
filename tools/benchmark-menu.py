@@ -9,6 +9,7 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import signal
 import statistics
 import subprocess
 import tempfile
@@ -29,14 +30,20 @@ def run(root, case, trace=None):
     if trace is not None:
         cmd = ["strace", "-f", "-qq", "-e", "trace=process", "-o", str(trace)] + cmd
     start = time.perf_counter_ns()
+    # A separate session lets a timeout stop every descendant, so none of them
+    # can overlap the next sample.
+    process = subprocess.Popen(
+        cmd, cwd=root, env={**os.environ, "TERM": "xterm-256color"},
+        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+        start_new_session=True,
+    )
     try:
-        result = subprocess.run(
-            cmd, input=keys, cwd=root, env={**os.environ, "TERM": "xterm-256color"},
-            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=30, check=False,
-        )
-        return {"exit": result.returncode, "ms": (time.perf_counter_ns() - start) / 1e6,
-                "stderr": result.stderr.decode(errors="replace")}
+        _, stderr = process.communicate(keys, timeout=30)
+        return {"exit": process.returncode, "ms": (time.perf_counter_ns() - start) / 1e6,
+                "stderr": stderr.decode(errors="replace")}
     except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)
+        process.communicate()
         return {"exit": "timeout", "ms": None, "stderr": "30 second timeout"}
 
 
@@ -82,7 +89,9 @@ def main():
             parser.error(f"{root}: create settings.local.conf with update preferences disabled")
         settings = settings_path.read_text()
         for preference in ("AUTO_UPDATE_CHECK", "AUTO_APPLY_UPDATES"):
-            if not re.search(rf'^{preference}="false"$', settings, re.M):
+            # load_settings uses the last valid assignment, so check that one.
+            values = re.findall(rf'^\s*{preference}\s*=\s*"?(true|false)"?\s*$', settings, re.M)
+            if values[-1:] != ["false"]:
                 parser.error(f"{root}: set {preference}=\"false\" before measuring")
         if (root / ".update-state").exists():
             parser.error(f"{root}: consume/remove pending update state before measuring")
