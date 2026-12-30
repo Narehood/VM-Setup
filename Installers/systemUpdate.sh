@@ -188,7 +188,8 @@ update_system() {
         fedora|rhel|redhat|centos|rocky|almalinux)
             dnf upgrade --refresh -y
             dnf autoremove -y
-            dnf clean all
+            # Keep repository metadata for subsequent installs; updates still refresh above.
+            dnf clean packages
             ;;
 
         arch|manjaro|endeavouros)
@@ -205,7 +206,8 @@ update_system() {
             else
                 zypper --non-interactive update
             fi
-            zypper clean -a
+            # Remove downloaded RPMs while retaining raw metadata and solver caches.
+            zypper clean
             ;;
 
         alpine)

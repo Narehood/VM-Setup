@@ -1,0 +1,2 @@
+# Preserve Linux output and package managers' terminal padding in raw evidence.
+* text eol=lf whitespace=-blank-at-eol

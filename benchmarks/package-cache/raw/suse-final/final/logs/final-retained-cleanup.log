@@ -1,0 +1,3 @@
+Skipped preceding transaction: zypper refresh
+Skipped preceding transaction: zypper --non-interactive update
+All repositories have been cleaned up.
