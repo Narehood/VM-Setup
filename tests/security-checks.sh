@@ -17,6 +17,7 @@ bash tests/installer-regressions.sh
 bash tests/distro-compatibility.sh
 bash tests/system-update-cache.sh
 bash tests/network-backends.sh
+bash tests/menu-rendering.sh
 
 (
     cd Installers

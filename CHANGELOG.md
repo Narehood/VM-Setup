@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reduce subprocesses during menu rendering while keeping system statistics live;
+  document exit-checked emulated measurements and deterministic output comparisons.
 - Check for updates to the selected app installer and ask before updating VM-Setup.
   Keep script permissions intact during normal menu use.
 - Refresh the Xen Orchestra installer pin and document its launcher, configuration
