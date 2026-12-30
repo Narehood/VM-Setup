@@ -1,0 +1,4 @@
+candidate_sha256=3981ee336dad05e15ae07ab88027f66d3e09267d2c04f30d0b88cb48deb9ed69
+fetched,existing,existing_bytes,round,variant,seconds,execve
+1000,0,0,1,candidate-final,2.003071,
+PASS: 1000 exact merged lines, empty-file backup and modes match expected state

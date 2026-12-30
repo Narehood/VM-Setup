@@ -14,6 +14,7 @@ bash tests/server-setup-alpine.sh
 bash tests/server-setup-ubuntu.sh
 bash tests/docker-prep-update.sh
 bash tests/installer-regressions.sh
+bash tests/ssh-key-import.sh
 bash tests/distro-compatibility.sh
 bash tests/network-backends.sh
 

@@ -132,6 +132,63 @@ validate_key_file() {
     return 0
 }
 
+# merge_fetched_keys appends missing lines to the staging file and prints the added
+# count. Match the old grep -F substring rule, even inside comments/options and
+# when a fetched blob is only a prefix of an existing blob. This is not an SSH
+# authorized_keys parser: changing that rule would change which keys are added.
+merge_fetched_keys() {
+    local fetched_file="$1" merged_file="$2" line=""
+    # pipefail also propagates a failed input read/normalization to main.
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        # Use the same Bash read as validation/the old loop (also for NULs).
+        printf '%s\n' "$line"
+    done < "$fetched_file" | awk '
+        function record_matches(text, candidate, size, id) {
+            # Normal ids have a supported type, one literal space, and base64.
+            # Check only the lengths requested by this fetch, rather than every
+            # fetched key against every existing line.
+            for (id in unusual) if (index(text, id)) seen[id] = 1
+            while (match(text, /(ssh-rsa|ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh[.]com|sk-ecdsa-sha2-nistp256@openssh[.]com) [A-Za-z0-9+\/=]+/)) {
+                candidate = substr(text, RSTART, RLENGTH)
+                for (size in sizes) {
+                    if (size + 0 <= length(candidate)) {
+                        id = substr(candidate, 1, size)
+                        if (id in wanted) seen[id] = 1
+                    }
+                }
+                # A base64 blob can end with the start of another key type.
+                # Advance one character so overlapping substring matches survive.
+                text = substr(text, RSTART + 1)
+            }
+        }
+        FILENAME == ARGV[1] {
+            if ($0 == "") next
+            lines[++count] = $0
+            ids[count] = id = $1 " " $2
+            wanted[id] = 1
+            if (id ~ /^(ssh-rsa|ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh[.]com|sk-ecdsa-sha2-nistp256@openssh[.]com) [A-Za-z0-9+\/=]+$/)
+                sizes[length(id)] = 1
+            else
+                # Preserve awk field splitting for unusual valid whitespace,
+                # including CR/vertical-tab characters in the extracted id.
+                unusual[id] = 1
+            next
+        }
+        { record_matches($0) }
+        END {
+            for (i = 1; i <= count; i++) {
+                if (ids[i] in seen) continue
+                print lines[i] >> ARGV[2]
+                added++
+                # An earlier fetched line (including its comment) can suppress
+                # a later one, just as grep on the growing staging file did.
+                record_matches(lines[i])
+            }
+            print added + 0
+        }
+    ' - "$merged_file"
+}
+
 # ensure_ssh_paths creates the SSH directory if missing and ensures the authorized_keys file exists, setting directory permissions to 700 and file permissions to 600.
 ensure_ssh_paths() {
     local ssh_dir="$1"
@@ -250,20 +307,27 @@ main() {
     # awk supplies a final newline without changing existing key restrictions.
     awk '{ print }' "$auth_keys" > "$merged_file"
 
-    while IFS= read -r line || [[ -n "$line" ]]; do
-        [[ -z "$line" ]] && continue
+    # Keep small batches cheap on large existing files. If echo escape
+    # expansion is enabled, retain its historical effect on extracted key ids.
+    if [[ "$fetched_count" -le 10 ]] || shopt -q xpg_echo; then
+        while IFS= read -r line || [[ -n "$line" ]]; do
+            [[ -z "$line" ]] && continue
 
-        # Extract the key type and base64 string to avoid duplicates with different comments
-        key_id=$(echo "$line" | awk '{print $1, $2}')
+            # Extract the key type and base64 string to avoid duplicates with different comments
+            key_id=$(echo "$line" | awk '{print $1, $2}')
 
-        if grep -Fq "$key_id" "$merged_file"; then
-            skipped_count=$((skipped_count + 1))
-            continue
-        fi
+            if grep -Fq "$key_id" "$merged_file"; then
+                skipped_count=$((skipped_count + 1))
+                continue
+            fi
 
-        printf '%s\n' "$line" >> "$merged_file"
-        added_count=$((added_count + 1))
-    done < "$fetched_file"
+            printf '%s\n' "$line" >> "$merged_file"
+            added_count=$((added_count + 1))
+        done < "$fetched_file"
+    else
+        added_count=$(merge_fetched_keys "$fetched_file" "$merged_file")
+        skipped_count=$((fetched_count - added_count))
+    fi
 
     if [[ "$added_count" -eq 0 ]]; then
         print_warn "All fetched keys are already present in ${auth_keys}."
