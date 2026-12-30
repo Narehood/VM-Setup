@@ -41,11 +41,9 @@ confirmation, not a stable estimate or a claim about normal accounts.
 
 The final candidate matched all 1,000 fetched lines exactly, retained the empty
 existing file as an empty backup, and produced modes 600/700. Raw records:
-[baseline and interim candidate](ssh-import-benchmark-final.csv),
-[corrected final candidate and source hash](ssh-import-benchmark-corrected.txt),
-and the [archived candidate-only confirmation script](ssh-import-benchmark-final-candidate.py).
-That archived script assumes the original VM checkout at `/root/10wh-final-ssh`;
-the portable commands below reproduce a complete A/B pair in another checkout.
+[baseline and interim candidate](ssh-import-benchmark-final.csv) and
+[corrected final candidate and source hash](ssh-import-benchmark-corrected.txt).
+The portable commands below reproduce a complete A/B pair in another checkout.
 
 Precursor raw data: [small and 100-key cases](ssh-import-benchmark-small.csv) and
 [completed 1,000-key pair](ssh-import-benchmark-large.csv).
