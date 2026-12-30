@@ -2,13 +2,13 @@
 
 ## Unreleased
 
-- Retain DNF and SUSE repository metadata after system updates while cleaning
-  downloaded packages. Explicit update refreshes remain enabled; this uses more
-  cache disk space to avoid downloading and rebuilding metadata for later installs.
 - Check for updates to the selected app installer and ask before updating VM-Setup.
   Keep script permissions intact during normal menu use.
 - Refresh the Xen Orchestra installer pin and document its launcher, configuration
   and log locations.
+- Retain DNF and SUSE repository metadata after system updates while cleaning
+  downloaded packages. Explicit update refreshes remain enabled; this uses more
+  cache disk space to avoid downloading and rebuilding metadata for later installs.
 
 ## 3.9.0 — review fixes (2026-09-24)
 
