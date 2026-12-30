@@ -71,6 +71,10 @@ exec 9>/tmp/bench.lock
 flock 9
 cp -a "$seed/cache" "$work/cache"
 if command -v zypper >/dev/null; then manager=zypper; cache=/var/cache/zypp
-else manager=dnf; cache=/var/cache/dnf; fi
+else
+    manager=dnf; cache=/var/cache/dnf
+    # Match run.sh: DNF5 keeps its system cache in a different directory.
+    if [[ $(readlink -f "$(command -v dnf)") == *dnf5* ]]; then cache=/var/cache/libdnf5; fi
+fi
 timeout 600 unshare --mount --propagation private \
     /bin/bash "$script" __mount "$repo" "$work" "$manager" "$cache" </dev/null
