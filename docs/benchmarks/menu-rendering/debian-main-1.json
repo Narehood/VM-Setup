@@ -1,0 +1,141 @@
+{
+  "case": "main-1",
+  "rounds": 9,
+  "kernel": "6.12.122+deb13-cloud-amd64",
+  "os_release": "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"13\"\nVERSION=\"13 (trixie)\"\nVERSION_CODENAME=trixie\nDEBIAN_VERSION_FULL=13.8\nID=debian\nHOME_URL=\"https://www.debian.org/\"\nSUPPORT_URL=\"https://www.debian.org/support\"\nBUG_REPORT_URL=\"https://bugs.debian.org/\"\n",
+  "bash": "GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)",
+  "roots": {
+    "baseline": "/root/10wh-menu/base",
+    "candidate": "/root/10wh-menu/fast"
+  },
+  "warmups": {
+    "baseline": {
+      "exit": 0,
+      "ms": 1040.856777,
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "ms": 575.74381,
+      "stderr": ""
+    }
+  },
+  "samples": {
+    "baseline": [
+      {
+        "exit": 0,
+        "ms": 1080.960635,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1006.224617,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1066.150799,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1324.477157,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1386.433451,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1385.593273,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1327.839009,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1242.247584,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1244.411153,
+        "stderr": ""
+      }
+    ],
+    "candidate": [
+      {
+        "exit": 0,
+        "ms": 559.302899,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 536.000114,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 598.190423,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 646.798775,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 787.435793,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 886.450783,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 703.703075,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 618.563173,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 678.375672,
+        "stderr": ""
+      }
+    ]
+  },
+  "summary": {
+    "baseline": {
+      "successful_runs": 9,
+      "failed_runs": 0,
+      "median_ms": 1244.411153,
+      "min_ms": 1006.224617,
+      "trace": {
+        "child_processes": 61,
+        "execve_successes": 30
+      }
+    },
+    "candidate": {
+      "successful_runs": 9,
+      "failed_runs": 0,
+      "median_ms": 646.798775,
+      "min_ms": 536.000114,
+      "trace": {
+        "child_processes": 22,
+        "execve_successes": 12
+      }
+    }
+  }
+}

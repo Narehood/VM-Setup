@@ -1,0 +1,204 @@
+{
+  "case": "main-1",
+  "rounds": 15,
+  "kernel": "7.3.9-0-virt",
+  "os_release": "NAME=\"Alpine Linux\"\nID=alpine\nVERSION_ID=3.25.1\nPRETTY_NAME=\"Alpine Linux v3.25\"\nHOME_URL=\"https://alpinelinux.org/\"\nBUG_REPORT_URL=\"https://gitlab.alpinelinux.org/alpine/aports/-/issues\"\n",
+  "bash": "GNU bash, version 5.3.9(1)-release (x86_64-alpine-linux-musl)",
+  "roots": {
+    "baseline": "/root/10wh-menu/base",
+    "candidate": "/root/10wh-menu/fast"
+  },
+  "warmups": {
+    "baseline": {
+      "exit": 0,
+      "ms": 1390.753142,
+      "stderr": ""
+    },
+    "candidate": {
+      "exit": 0,
+      "ms": 748.482469,
+      "stderr": ""
+    }
+  },
+  "samples": {
+    "baseline": [
+      {
+        "exit": 0,
+        "ms": 1326.079567,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1200.694221,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1168.470394,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1187.992118,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1178.123629,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1031.724198,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 958.610863,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1214.342678,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1031.466578,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 762.248068,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 816.946133,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 821.2458,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 795.732079,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 1079.218949,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 995.648765,
+        "stderr": ""
+      }
+    ],
+    "candidate": [
+      {
+        "exit": 0,
+        "ms": 794.628796,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 638.091621,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 702.096886,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 600.555371,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 769.060325,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 646.618926,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 667.908128,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 549.130114,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 575.967899,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 503.960069,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 455.570578,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 561.375274,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 525.180492,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 727.336826,
+        "stderr": ""
+      },
+      {
+        "exit": 0,
+        "ms": 463.402018,
+        "stderr": ""
+      }
+    ]
+  },
+  "summary": {
+    "baseline": {
+      "successful_runs": 15,
+      "failed_runs": 0,
+      "median_ms": 1031.724198,
+      "min_ms": 762.248068,
+      "trace": {
+        "failed": {
+          "exit": 141,
+          "ms": 2788.479422,
+          "stderr": ""
+        }
+      }
+    },
+    "candidate": {
+      "successful_runs": 15,
+      "failed_runs": 0,
+      "median_ms": 600.555371,
+      "min_ms": 455.570578,
+      "trace": {
+        "child_processes": 22,
+        "execve_successes": 11
+      }
+    }
+  }
+}

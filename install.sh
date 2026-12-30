@@ -123,8 +123,8 @@ print_line() {
     local char="${1:-=}"
     local color="${2:-$BLUE}"
     local line
-    line=$(printf "%${UI_WIDTH}s" "" | tr ' ' "$char")
-    echo -e "${color}${line}${NC}"
+    printf -v line "%${UI_WIDTH}s" ""
+    echo -e "${color}${line// /$char}${NC}"
 }
 
 # print_status prints an informational message prefixed with [INFO] in cyan; the message text is taken from the first argument.
@@ -153,14 +153,13 @@ confirm_prompt() {
     [[ "$response" =~ ^[Yy]$ ]]
 }
 
-# truncate_string truncates a string to a maximum length and appends `..` when truncation occurs.
-truncate_string() {
-    local str="$1"
-    local max_len="$2"
-    if ((${#str} > max_len)); then
-        printf '%s..' "${str:0:$((max_len - 2))}"
+# truncate_to assigns a display value without a command substitution. Bash uses
+# characters in a multibyte locale; printf's string precision would cut bytes.
+truncate_to() {
+    if ((${#2} > $3)); then
+        printf -v "$1" '%s..' "${2:0:$(($3 - 2))}"
     else
-        printf '%s' "$str"
+        printf -v "$1" '%s' "$2"
     fi
 }
 
@@ -284,69 +283,39 @@ show_header() {
     print_line "=" "$BLUE"
 }
 
-# get_os_info retrieves an OS field from /etc/os-release; accepts `id`, `version_id`, or `pretty_name` and echoes the corresponding value (quotes stripped) or an empty string if unavailable.
-get_os_info() {
-    local info_type="$1"
-    if [[ -f /etc/os-release ]]; then
-        case "$info_type" in
-            id)
-                sed -n 's/^ID=//p' /etc/os-release 2>/dev/null | tr -d '"' || echo ""
-                ;;
-            version_id)
-                sed -n 's/^VERSION_ID=//p' /etc/os-release 2>/dev/null | tr -d '"' || echo ""
-                ;;
-            pretty_name)
-                sed -n 's/^PRETTY_NAME=//p' /etc/os-release 2>/dev/null | tr -d '"' || echo ""
-                ;;
-        esac
-    fi
-}
-
 # show_stats prints a concise system information panel including OS, kernel, hostname, IP, subnet, gateway, load average, memory and disk usage, uptime, and current Git branch; it truncates long values and handles missing files/commands gracefully.
 show_stats() {
-    local distro="Unknown"
-    local os_id=""
-    local version_id=""
-
-    os_id=$(get_os_info "id")
-    version_id=$(get_os_info "version_id")
-
-    if [[ -n "$os_id" ]]; then
-        case "$os_id" in
-            alpine)
-                distro="Alpine ${version_id}"
-                ;;
-            pop)
-                distro="Pop!_OS ${version_id}"
-                ;;
-            endeavouros)
-                distro="EndeavourOS"
-                ;;
-            manjaro)
-                distro="Manjaro ${version_id}"
-                ;;
-            arch)
-                distro="Arch Linux"
-                ;;
-            ubuntu|debian|fedora|rocky|almalinux|centos|rhel|opensuse*|suse|sles|linuxmint|kali)
-                distro=$(get_os_info "pretty_name")
-                [[ -z "$distro" ]] && distro="$os_id"
-                ;;
-            *)
-                distro=$(get_os_info "pretty_name")
-                [[ -z "$distro" ]] && distro="$os_id"
-                ;;
-        esac
+    local distro="Unknown" os_id="" version_id="" pretty_name="" field
+    if [[ -r /etc/os-release ]]; then
+        while IFS= read -r field || [[ -n "$field" ]]; do
+            case "$field" in
+                ID=*) os_id="${field#*=}"; os_id="${os_id//\"/}" ;;
+                VERSION_ID=*) version_id="${field#*=}"; version_id="${version_id//\"/}" ;;
+                PRETTY_NAME=*) pretty_name="${field#*=}"; pretty_name="${pretty_name//\"/}" ;;
+            esac
+        done < /etc/os-release
     fi
-    distro=$(truncate_string "$distro" 32)
+    case "$os_id" in
+        "") ;;
+        alpine) distro="Alpine ${version_id}" ;;
+        pop) distro="Pop!_OS ${version_id}" ;;
+        endeavouros) distro="EndeavourOS" ;;
+        manjaro) distro="Manjaro ${version_id}" ;;
+        arch) distro="Arch Linux" ;;
+        *) distro="${pretty_name:-$os_id}" ;;
+    esac
+    truncate_to distro "$distro" 32
 
-    local kernel
-    kernel=$(truncate_string "$CACHED_KERNEL" 32)
+    local kernel="${CACHED_KERNEL:-}"
+    if [[ -z "$kernel" ]]; then
+        read -r kernel 2>/dev/null < /proc/sys/kernel/osrelease || kernel=$(uname -r)
+    fi
+    truncate_to kernel "$kernel" 32
 
-    local uptime_str="N/A"
-    if [[ -f /proc/uptime ]]; then
-        local uptime_secs
-        uptime_secs=$(cut -d. -f1 /proc/uptime)
+    local uptime_str="N/A" uptime_secs
+    if [[ -r /proc/uptime ]] && IFS='. ' read -r uptime_secs _ < /proc/uptime &&
+        [[ "$uptime_secs" =~ ^[0-9]+$ ]]; then
+        uptime_secs=$((10#$uptime_secs))
         local days=$((uptime_secs / 86400))
         local hours=$(( (uptime_secs % 86400) / 3600 ))
         local mins=$(( (uptime_secs % 3600) / 60 ))
@@ -359,63 +328,67 @@ show_stats() {
         fi
     fi
 
-    local cpu_load="N/A"
-    if [[ -f /proc/loadavg ]]; then
-        cpu_load=$(awk '{printf "%.2f (1m)", $1}' /proc/loadavg)
+    local cpu_load="N/A" load_1m
+    if [[ -r /proc/loadavg ]] && read -r load_1m _ < /proc/loadavg &&
+        [[ "$load_1m" =~ ^[0-9]+\.[0-9]+$ ]]; then
+        LC_ALL=C printf -v cpu_load '%.2f (1m)' "$load_1m"
     fi
 
-    local mem_usage="N/A"
-    if [[ -f /proc/meminfo ]]; then
-        local mem_total mem_avail
-        read -r mem_total mem_avail < <(awk '/^MemTotal:/ {t=int($2/1024)} /^MemAvailable:/ {a=int($2/1024)} END {print t, a}' /proc/meminfo)
-        if [[ -n "$mem_total" && -n "$mem_avail" && "$mem_total" -gt 0 ]]; then
+    local mem_usage="N/A" mem_total="" mem_avail="" key value
+    if [[ -r /proc/meminfo ]]; then
+        while read -r key value _; do
+            [[ "$value" =~ ^[0-9]+$ ]] || continue
+            case "$key" in
+                MemTotal:) mem_total=$((10#$value / 1024)) ;;
+                MemAvailable:) mem_avail=$((10#$value / 1024)) ;;
+            esac
+        done < /proc/meminfo
+        if [[ -n "$mem_total" && -n "$mem_avail" ]] && ((mem_total > 0)); then
             local mem_used=$((mem_total - mem_avail))
-            local mem_pct=$((mem_used * 100 / mem_total))
-            mem_usage="${mem_used}/${mem_total}MB (${mem_pct}%)"
+            mem_usage="${mem_used}/${mem_total}MB ($((mem_used * 100 / mem_total))%)"
         fi
     fi
 
-    local disk_usage="N/A"
+    # Read every line, including unused ones, so producers never see an early
+    # pipe close. No awk/head pipelines or persistent file descriptors are needed.
+    local disk_usage="N/A" used="" total="" pct="" row=0
     if command -v df &>/dev/null; then
-        local disk_info
-        disk_info=$(df -P / 2>/dev/null | awk 'NR==2 {print $3, $2, $5}')
-        if [[ -n "$disk_info" ]]; then
-            local used total pct
-            read -r used total pct <<< "$disk_info"
-            if [[ -n "$used" && -n "$total" && -n "$pct" ]]; then
-                local used_h total_h
+        while read -r _ total used _ pct _; do
+            row=$((row + 1))
+            if ((row == 2)) && [[ "$used" =~ ^[0-9]+$ && "$total" =~ ^[0-9]+$ &&
+                "$pct" =~ ^[0-9]+%$ ]]; then
+                used=$((10#$used)) total=$((10#$total))
                 if ((total >= 1048576)); then
-                    used_h="$((used / 1048576))G"
-                    total_h="$((total / 1048576))G"
+                    disk_usage="$((used / 1048576))G/$((total / 1048576))G (${pct})"
                 else
-                    used_h="$((used / 1024))M"
-                    total_h="$((total / 1024))M"
+                    disk_usage="$((used / 1024))M/$((total / 1024))M (${pct})"
                 fi
-                disk_usage="${used_h}/${total_h} (${pct})"
             fi
-        fi
+        done < <(LC_ALL=C df -P / 2>/dev/null)
     fi
 
-    local hostname_str
-    hostname_str=$(truncate_string "$(hostname)" 30)
+    local hostname_str=""
+    read -r hostname_str 2>/dev/null < /proc/sys/kernel/hostname || hostname_str=$(hostname)
+    truncate_to hostname_str "$hostname_str" 30
 
-    local ip_addr="N/A"
-    local subnet="N/A"
-    local gateway="N/A"
-
+    local ip_addr="N/A" subnet="N/A" gateway="N/A" full_ip="" first second third rest
     if command -v ip &>/dev/null; then
-        local full_ip
-        full_ip=$(ip -4 addr show scope global 2>/dev/null | awk '/inet / {print $2; exit}')
+        while read -r first second rest; do
+            if [[ "$first" == inet && -z "$full_ip" ]]; then full_ip="$second"; fi
+        done < <(LC_ALL=C ip -4 addr show scope global 2>/dev/null)
         if [[ -n "$full_ip" ]]; then
             ip_addr="${full_ip%%/*}"
             subnet="/${full_ip##*/}"
         fi
-        gateway=$(ip route 2>/dev/null | awk '/default/ {print $3; exit}')
-        gateway=$(truncate_string "${gateway:-N/A}" 20)
+        while read -r first second third rest; do
+            if [[ "$first" == default && "$gateway" == N/A ]]; then gateway="${third:-N/A}"; fi
+        done < <(LC_ALL=C ip route 2>/dev/null)
+        truncate_to gateway "$gateway" 20
     fi
 
     local current_branch
-    current_branch=$(truncate_string "$(get_current_branch)" 30)
+    current_branch=$(get_current_branch)
+    truncate_to current_branch "$current_branch" 30
 
     echo -e "${WHITE}SYSTEM INFORMATION${NC}"
     printf "  ${YELLOW}%-11s${NC} : %-30s ${YELLOW}%-11s${NC} : %s\n" "OS" "$distro" "IP Address" "$ip_addr"
