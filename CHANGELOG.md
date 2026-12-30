@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 3.10.0 (2026-12-30)
 
 - Reduce subprocesses during menu rendering while keeping system statistics live;
   document exit-checked emulated measurements and deterministic output comparisons.
@@ -11,6 +11,10 @@
 - Retain DNF and SUSE repository metadata after system updates while cleaning
   downloaded packages. Explicit update refreshes remain enabled; this uses more
   cache disk space to avoid downloading and rebuilding metadata for later installs.
+- Install `growpart` and `resize2fs` during Alpine setup so guests can grow their
+  filesystem after the virtual disk is expanded.
+- Enable the correct guest-tools service on Ubuntu, Pop!_OS and Linux Mint.
+- Pin the UniFi installer to Network 10.6.101.
 
 ## 3.9.0 — review fixes (2026-09-24)
 
