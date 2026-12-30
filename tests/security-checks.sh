@@ -15,6 +15,7 @@ bash tests/server-setup-ubuntu.sh
 bash tests/docker-prep-update.sh
 bash tests/installer-regressions.sh
 bash tests/distro-compatibility.sh
+bash tests/system-update-cache.sh
 bash tests/network-backends.sh
 
 (

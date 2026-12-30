@@ -1,0 +1,24 @@
+Captured stdout from fedora-clean-check.sh, Fedora Linux 45 software-emulated QEMU VM, 2026-12-30.
+Installed dnf5 version 5.4.6.0 / libdnf5 version 5.4.6.0.
+Each mode used a separate copy of the existing system cache, with both cachedir and system_cachedir overridden.
+
+cachedir = /var/cache/libdnf5
+keepcache = 0
+metadata_expire = 172800
+system_cachedir = /var/cache/libdnf5
+99368	/root/10wh-fedora-cache/packages
+Removed 1 files, 2 directories (total of 17 B). 0 errors occurred.
+packages: repository metadata hashes unchanged
+99364	/root/10wh-fedora-cache/packages
+packages offline available bash query: rc=0 wall_ms=12760
+Updating and loading repositories:
+Repositories loaded.
+bash-0:5.3.15-2.fc45.x86_64
+99368	/root/10wh-fedora-cache/all
+Removed 19 files, 11 directories (total of 97 MiB). 0 errors occurred.
+0	/root/10wh-fedora-cache/all
+all offline available bash query: rc=1 wall_ms=896
+Updating and loading repositories:
+Cache-only enabled but no cache for repository "fedora"
+
+This is a functional offline-cache check; the failed query is not a timing comparison.

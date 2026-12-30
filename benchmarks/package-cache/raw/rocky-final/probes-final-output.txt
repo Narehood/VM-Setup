@@ -1,0 +1,16 @@
+PASS: production cleanup removed the seeded RPM; all metadata hashes unchanged
+Cache was expired
+0 files removed
+expired cache with dropped link: rc=1
+Rocky Linux 9 - BaseOS                          5.2 kB/s | 4.3 kB     00:00    
+Rocky Linux 9 - AppStream                       5.3 kB/s | 4.8 kB     00:00    
+Rocky Linux 9 - Extras                          3.8 kB/s | 3.1 kB     00:00    
+Metadata cache created.
+corrupt raw metadata, cache-only query: rc=1
+20 files removed
+Rocky Linux 9 - BaseOS                          4.1 MB/s |  17 MB     00:04    
+Rocky Linux 9 - AppStream                       6.1 MB/s |  19 MB     00:03    
+Rocky Linux 9 - Extras                           18 kB/s |  18 kB     00:01    
+Last metadata expiration check: 0:00:02 ago on Wed 30 Dec 2026 12:54:41 PM UTC.
+Metadata cache created.
+PASS: explicit online metadata rebuild completed

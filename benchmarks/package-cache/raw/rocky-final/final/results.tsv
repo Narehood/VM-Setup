@@ -1,0 +1,7 @@
+label	wall_ms	cpu_ms	rx_bytes	tx_bytes	cache_KiB_before	cache_KiB_after	rc
+seed	186739	182698	37443970	76477	0	68784	0
+r1-baseline-cleanup	7346	6824	0	0	68784	860	0
+r1-baseline-followup	165939	158112	37305043	91670	860	68784	0
+r1-retained-cleanup	6234	5768	0	0	68784	68784	0
+final-retained-cleanup	11853	10824	0	0	68784	68784	0
+final-retained-followup	27589	25455	63186	10583	68784	68784	0
